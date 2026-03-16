@@ -3,6 +3,7 @@
 #include <string.h>
 
 #define MAX_JOBS 30
+#define NUM_TRIALS 20
 
 void findWaitingTime(int n, int bt[], int wt[]) 
 { 
@@ -43,7 +44,7 @@ void sortByBurstTime(char names[][20], int n, int bt[]) {
 }
   
 //Function to calculate average time 
-void findavgTime( char names[][20], int n, int bt[]) 
+void findavgTime( char names[][20], int n, int bt[], float* final_tat, float* final_wt) 
 { 
     int *wt = (int*)malloc(n * sizeof(int));
     int *tat = (int*)malloc(n * sizeof(int));
@@ -58,18 +59,15 @@ void findavgTime( char names[][20], int n, int bt[])
     //Function to find turn around time for all processes 
     findTurnAroundTime(n, bt, wt, tat); 
   
-    //Display processes along with all details 
-    printf("Processes   Burst time   Waiting time   Turn around time\n"); 
-  
-    // Calculate total waiting time and total turn  
-    // around time 
     for (int i = 0; i < n; i++) { 
         total_wt  += wt[i]; 
         total_tat += tat[i]; 
-        printf("%-10s %-12d %-14d %-16d\n", names[i], bt[i], wt[i], tat[i]); 
-    } 
-    printf("\nAverage waiting time    = %.2f\n", (float)total_wt / n);
-    printf("Average turnaround time = %.2f\n",  (float)total_tat / n); 
+    }
+
+    // Add to final totals for averaging across trials
+    *final_wt += (float)total_wt / n;
+    *final_tat += (float)total_tat / n;
+
     free(wt);
     free(tat);
 } 
@@ -79,24 +77,7 @@ typedef struct {
     int burst_time;
 } Process;
 
-int readJobs(const int* job, Process processes[]) {
-    char* filename;
-    switch (*job) {
-        case 1:
-            filename = "jobs/5jobs/job1.txt";
-            break;
-        case 2:
-            filename = "jobs/10jobs/job1.txt";
-            break;
-        case 3:
-            filename = "jobs/15jobs/job1.txt";
-            break;
-        default:
-            printf("Invalid job number. Please enter 1, 2, or 3.\n");
-            return -1;
-    }
-
-
+int readJobs(const char* filename, Process processes[]) {
     FILE* file = fopen(filename, "r");
     if (file == NULL) {
         printf("Error: Could not open file %s\n", filename);
@@ -132,21 +113,45 @@ int readJobs(const int* job, Process processes[]) {
 int main() 
 { 
     Process processes[MAX_JOBS];
+    float final_wt = 0;
+    float final_tat = 0;
     int job;
-    printf("Which job do you want to run (1, 2, 3)?\n");
+
+    printf("How many jobs do you want to run (5, 10, 15)?\n");
     scanf("%d",&job);
 
-    int numJobs = readJobs(&job, processes);
-    if (numJobs < 0) return 1;
-
-    char names[MAX_JOBS][20];
-    int burst_times[MAX_JOBS];
-
-    for (int i = 0; i < numJobs; i++) {
-        strcpy(names[i], processes[i].name);
-        burst_times[i] = processes[i].burst_time;
+    char* prefix;
+    switch (job) {
+        case 5:  prefix = "jobs\\5jobs\\";  break;
+        case 10: prefix = "jobs\\10jobs\\"; break;
+        case 15: prefix = "jobs\\15jobs\\"; break;
+        default:
+            printf("Invalid. Please enter 5, 10, or 15.\n");
+            return -1;
     }
 
-    findavgTime(names, numJobs, burst_times);
+    // Loop through all 20 trials for the selected job count
+    for (int i = 1; i <= NUM_TRIALS; i ++) {
+        char filename[100];
+        sprintf(filename, "%sjob%d.txt", prefix, i);
+
+        int numJobs = readJobs(filename, processes);
+        if (numJobs < 0) continue;
+
+        char names[MAX_JOBS][20];
+        int burst_times[MAX_JOBS];
+
+        for (int i = 0; i < numJobs; i++) {
+            strcpy(names[i], processes[i].name);
+            burst_times[i] = processes[i].burst_time;   
+        }
+
+        findavgTime(names, numJobs, burst_times, &final_tat, &final_wt);
+    }
+
+    printf("\nResults over %d trials (%d jobs each):\n", NUM_TRIALS, job);
+    printf("Average waiting time    = %.2f\n", final_wt  / NUM_TRIALS);
+    printf("Average turnaround time = %.2f\n", final_tat / NUM_TRIALS); 
+    
     return 0;
 } 

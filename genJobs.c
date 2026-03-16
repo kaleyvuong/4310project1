@@ -43,10 +43,7 @@ int main() {
         }
     }
 
-    printf("\nDone! Generated 60 total files.\n");
-    printf("  jobs/5jobs/job1.txt  ... job20.txt\n");
-    printf("  jobs/10jobs/job1.txt ... job20.txt\n");
-    printf("  jobs/15jobs/job1.txt ... job20.txt\n");
+    printf("\nDone\n");
 
     return 0;
 }

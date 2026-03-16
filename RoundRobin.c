@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #define MAX_JOBS 30
+#define NUM_TRIALS 20
 
 void findWaitingTime(char names[][20], int n, int bt[], int wt[], int quantum) 
 { 
@@ -13,9 +14,6 @@ void findWaitingTime(char names[][20], int n, int bt[], int wt[], int quantum)
     }
 
     int t = 0; // Current time
-
-    printf("\n--- Round Robin (Quantum = %d) Execution Order ---\n", quantum);
-    printf("%-10s %-15s %-10s %-10s\n", "Processes", "Start Time", "Burst Run", "End Time");
 
     int remaining = n;
     while (remaining > 0) {
@@ -35,8 +33,6 @@ void findWaitingTime(char names[][20], int n, int bt[], int wt[], int quantum)
                     wt[i] = t - bt[i];
                     remaining--;
                 }
-
-                printf("%-10s %-15d %-10d %-10d\n", names[i], start, burst_run, t);
             }
         }
     }
@@ -53,7 +49,7 @@ void findTurnAroundTime(int processes[], int n,
 } 
   
 //Function to calculate average time 
-void findavgTime(char names[][20], int n, int bt[], int quantum) 
+void findavgTime(char names[][20], int n, int bt[], int quantum, float* final_tat, float* final_wt) 
 { 
     int *wt = (int*)malloc(n * sizeof(int));
     int *tat = (int*)malloc(n * sizeof(int));
@@ -65,17 +61,15 @@ void findavgTime(char names[][20], int n, int bt[], int quantum)
     findWaitingTime(names, n, bt, wt, quantum); 
     findTurnAroundTime(NULL, n, bt, wt, tat); 
   
-    printf("\n%-10s %-12s %-14s %-16s\n", 
-           "Processes", "Burst Time", "Waiting Time", "Turnaround Time"); 
-  
     for (int i = 0; i < n; i++) { 
         total_wt  += wt[i]; 
         total_tat += tat[i]; 
-        printf("%-10s %-12d %-14d %-16d\n", names[i], bt[i], wt[i], tat[i]); 
-    } 
+    }
 
-    printf("\nAverage waiting time    = %.2f\n", (float)total_wt / n);
-    printf("Average turnaround time = %.2f\n",  (float)total_tat / n); 
+    // Add to final totals for averaging across trials
+    *final_wt += (float)total_wt / n;
+    *final_tat += (float)total_tat / n;
+
     free(wt);
     free(tat);
 }
@@ -85,24 +79,7 @@ typedef struct {
     int burst_time;
 } Process;
 
-int readJobs(const int* job, Process processes[]) {
-    char* filename;
-    switch (*job) {
-        case 1:
-            filename = "jobs/5jobs/job1.txt";
-            break;
-        case 2:
-            filename = "jobs/10jobs/job1.txt";
-            break;
-        case 3:
-            filename = "jobs/15jobs/job1.txt";
-            break;
-        default:
-            printf("Invalid job number. Please enter 1, 2, or 3.\n");
-            return -1;
-    }
-
-
+int readJobs(const char* filename, Process processes[]) {
     FILE* file = fopen(filename, "r");
     if (file == NULL) {
         printf("Error: Could not open file %s\n", filename);
@@ -138,27 +115,51 @@ int readJobs(const int* job, Process processes[]) {
 int main() 
 { 
     Process processes[MAX_JOBS];
+    float final_wt = 0;
+    float final_tat = 0;
     int job;
-    printf("Which job do you want to run (1, 2, 3)?\n");
+
+    printf("Which job do you want to run (5, 10, 15)?\n");
     scanf("%d",&job);
+
+    char* prefix;
+    switch (job) {
+        case 5:  prefix = "jobs\\5jobs\\";  break;
+        case 10: prefix = "jobs\\10jobs\\"; break;
+        case 15: prefix = "jobs\\15jobs\\"; break;
+        default:
+            printf("Invalid. Please enter 5, 10, or 15.\n");
+            return -1;
+    }
 
     //Input time slot
     int quantum;
     printf("Enter Time Quantum:");
     scanf("%d", &quantum);
 
-    int numJobs = readJobs(&job, processes);
-    if (numJobs < 0) return 1;
 
-    // Extract names and burst times
-    char names[MAX_JOBS][20];
-    int burst_times[MAX_JOBS];
+    // Loop through all 20 trials for the selected job count
+    for (int i = 1; i <= NUM_TRIALS; i ++) {
+        char filename[100];
+        sprintf(filename, "%sjob%d.txt", prefix, i);
 
-    for (int i = 0; i < numJobs; i++) {
-        strcpy(names[i], processes[i].name);
-        burst_times[i] = processes[i].burst_time;
+        int numJobs = readJobs(filename, processes);
+        if (numJobs < 0) continue;
+
+        char names[MAX_JOBS][20];
+        int burst_times[MAX_JOBS];
+
+        for (int i = 0; i < numJobs; i++) {
+            strcpy(names[i], processes[i].name);
+            burst_times[i] = processes[i].burst_time;   
+        }
+
+        findavgTime(names, numJobs, burst_times, quantum, &final_tat, &final_wt);
     }
 
-    findavgTime(names, numJobs, burst_times, quantum);
+    printf("\nResults over %d trials (%d jobs each):\n", NUM_TRIALS, job);
+    printf("Average waiting time    = %.2f\n", final_wt  / NUM_TRIALS);
+    printf("Average turnaround time = %.2f\n", final_tat / NUM_TRIALS); 
+
     return 0;
 } 
