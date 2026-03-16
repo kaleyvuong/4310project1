@@ -15,7 +15,7 @@ void findWaitingTime(char names[][20], int n, int bt[], int wt[], int quantum)
     int t = 0; // Current time
 
     printf("\n--- Round Robin (Quantum = %d) Execution Order ---\n", quantum);
-    printf("%-10s %-15s %-10s %-10s\n", "Process", "Start Time", "Burst Run", "End Time");
+    printf("%-10s %-15s %-10s %-10s\n", "Processes", "Start Time", "Burst Run", "End Time");
 
     int remaining = n;
     while (remaining > 0) {
@@ -66,7 +66,7 @@ void findavgTime(char names[][20], int n, int bt[], int quantum)
     findTurnAroundTime(NULL, n, bt, wt, tat); 
   
     printf("\n%-10s %-12s %-14s %-16s\n", 
-           "Process", "Burst Time", "Waiting Time", "Turnaround Time"); 
+           "Processes", "Burst Time", "Waiting Time", "Turnaround Time"); 
   
     for (int i = 0; i < n; i++) { 
         total_wt  += wt[i]; 
@@ -89,18 +89,19 @@ int readJobs(const int* job, Process processes[]) {
     char* filename;
     switch (*job) {
         case 1:
-            filename = "jobs/job1.txt";
+            filename = "jobs/5jobs/job1.txt";
             break;
         case 2:
-            filename = "jobs/job2.txt";
+            filename = "jobs/10jobs/job1.txt";
             break;
         case 3:
-            filename = "jobs/job3.txt";
+            filename = "jobs/15jobs/job1.txt";
             break;
         default:
             printf("Invalid job number. Please enter 1, 2, or 3.\n");
             return -1;
     }
+
 
     FILE* file = fopen(filename, "r");
     if (file == NULL) {

@@ -4,8 +4,7 @@
 
 #define MAX_JOBS 30
 
-void findWaitingTime(int processes[], int n,  
-                          int bt[], int wt[]) 
+void findWaitingTime(int n, int bt[], int wt[]) 
 { 
     // waiting time for first process is 0 
     wt[0] = 0; 
@@ -16,8 +15,7 @@ void findWaitingTime(int processes[], int n,
 } 
   
 // Function to calculate turn around time 
-void findTurnAroundTime( int processes[], int n,  
-                  int bt[], int wt[], int tat[]) 
+void findTurnAroundTime(int n, int bt[], int wt[], int tat[]) 
 { 
     // calculating turnaround time by adding 
     // bt[i] + wt[i] 
@@ -25,7 +23,7 @@ void findTurnAroundTime( int processes[], int n,
         tat[i] = bt[i] + wt[i]; 
 } 
 
-void sortByBurstTime(int processes[], int n, int bt[]) {
+void sortByBurstTime(char names[][20], int n, int bt[]) {
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < n - i - 1; j++) {
             if (bt[j] > bt[j + 1]) {
@@ -34,50 +32,44 @@ void sortByBurstTime(int processes[], int n, int bt[]) {
                 bt[j] = bt[j + 1];
                 bt[j + 1] = temp_bt;
 
-                // Swap process IDs to maintain consistency
-                int temp_proc = processes[j];
-                processes[j] = processes[j + 1];
-                processes[j + 1] = temp_proc;
+                // Swap names to keep them aligned
+                char temp_name[20];
+                strcpy(temp_name, names[j]);
+                strcpy(names[j], names[j+1]);
+                strcpy(names[j+1], temp_name);
             }
         }
     }
 }
   
 //Function to calculate average time 
-void findavgTime( int processes[], int n, int bt[]) 
+void findavgTime( char names[][20], int n, int bt[]) 
 { 
     int *wt = (int*)malloc(n * sizeof(int));
     int *tat = (int*)malloc(n * sizeof(int));
     int total_wt = 0, total_tat = 0;
   
     // Sort processes by burst time for SJF
-    sortByBurstTime(processes, n, bt);
+    sortByBurstTime(names, n, bt);
 
     //Function to find waiting time of all processes 
-    findWaitingTime(processes, n, bt, wt); 
+    findWaitingTime(n, bt, wt); 
   
     //Function to find turn around time for all processes 
-    findTurnAroundTime(processes, n, bt, wt, tat); 
+    findTurnAroundTime(n, bt, wt, tat); 
   
     //Display processes along with all details 
     printf("Processes   Burst time   Waiting time   Turn around time\n"); 
   
     // Calculate total waiting time and total turn  
     // around time 
-    for (int  i=0; i<n; i++) 
-    { 
-        total_wt = total_wt + wt[i]; 
-        total_tat = total_tat + tat[i]; 
-        printf("   %d ",(i+1));
-        printf("      %d ", bt[i] );
-        printf("             %d",wt[i] );
-        printf("             %d\n",tat[i] ); 
+    for (int i = 0; i < n; i++) { 
+        total_wt  += wt[i]; 
+        total_tat += tat[i]; 
+        printf("%-10s %-12d %-14d %-16d\n", names[i], bt[i], wt[i], tat[i]); 
     } 
-    float s=(float)total_wt / (float)n;
-    float t=(float)total_tat / (float)n;
-    printf("Average waiting time = %f",s);
-    printf("\n");
-    printf("Average turn around time = %f ",t); 
+    printf("\nAverage waiting time    = %.2f\n", (float)total_wt / n);
+    printf("Average turnaround time = %.2f\n",  (float)total_tat / n); 
     free(wt);
     free(tat);
 } 
@@ -91,18 +83,19 @@ int readJobs(const int* job, Process processes[]) {
     char* filename;
     switch (*job) {
         case 1:
-            filename = "jobs/job1.txt";
+            filename = "jobs/5jobs/job1.txt";
             break;
         case 2:
-            filename = "jobs/job2.txt";
+            filename = "jobs/10jobs/job1.txt";
             break;
         case 3:
-            filename = "jobs/job3.txt";
+            filename = "jobs/15jobs/job1.txt";
             break;
         default:
             printf("Invalid job number. Please enter 1, 2, or 3.\n");
             return -1;
     }
+
 
     FILE* file = fopen(filename, "r");
     if (file == NULL) {
@@ -146,14 +139,14 @@ int main()
     int numJobs = readJobs(&job, processes);
     if (numJobs < 0) return 1;
 
+    char names[MAX_JOBS][20];
     int burst_times[MAX_JOBS];
-    int proc_ids[MAX_JOBS];
 
     for (int i = 0; i < numJobs; i++) {
+        strcpy(names[i], processes[i].name);
         burst_times[i] = processes[i].burst_time;
-        proc_ids[i] = i + 1; // Process IDs start from 1
     }
 
-    findavgTime(proc_ids, numJobs, burst_times);
+    findavgTime(names, numJobs, burst_times);
     return 0;
 } 
